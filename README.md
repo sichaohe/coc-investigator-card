@@ -9,6 +9,8 @@
 
 校验不通过就拒绝出卡。
 
+> English version: [README.en.md](README.en.md)。`SKILL.md` 是英文主文（agent 实际加载的那份），中文全文在 [`references/SKILL.zh-Hans.md`](references/SKILL.zh-Hans.md)。
+
 ## 一句话让 agent 用起来
 
 把下面这句发给你的 agent（Claude Code、MiniMax Code 或任何支持 Agent Skills 的助手），它会自己装好并开始车卡：
@@ -45,16 +47,20 @@ node --experimental-strip-types tools/build-data.mjs
 ## 目录
 
 ```
-SKILL.md                  给 agent 的操作流程
+SKILL.md                  给 agent 的操作流程（英文主文）
 scripts/roll.js           掷骰（crypto 真随机，或 --seed 可复现）
-scripts/coc.js            查职业/技能、verify、render、sheet
+scripts/coc.js            查职业/技能、verify、render、sheet（全部支持 --lang zh|en）
 scripts/lib/rules.js      规则引擎（规则数值全部来自 data/）
+scripts/lib/i18n.js       显示层翻译：界面文案、名称与短语翻译
+scripts/lib/messages.js   校验消息模板（zh / en）
 data/rules.json           掷骰式、年龄段、伤害加值表、技能上限等（本仓库整理）
+data/i18n/en.json         英文显示名：142 技能 / 112 职业 / 占位符 / 规则文案（GPL-3.0）
 data/skills.json          技能表（构建产物，GPL-3.0，不入库）
 data/jobs.json            职业表（构建产物，GPL-3.0，不入库）
 tools/build-data.mjs      从上游构建上面两个 JSON
-references/               plan 字段说明、数据来源与许可证、人设蒸馏流程
-tests/                    冒烟测试与 26 项反例测试
+references/               plan 字段说明、数据来源与许可证、人设蒸馏流程（各带 .en.md 英文版）
+references/SKILL.zh-Hans.md   SKILL.md 的中文全文
+tests/                    冒烟测试、30 项反例测试、i18n 覆盖测试
 ```
 
 ## 手动使用
@@ -67,9 +73,19 @@ node scripts/coc.js skills --era 1920s                      # 技能基础值
 node scripts/coc.js verify plan.json                        # 校验，exit 0/1
 node scripts/coc.js render plan.json -o card.html           # A4 双面卡
 node scripts/coc.js sheet plan.json -o sheet.md             # 抄卡清单
+node scripts/coc.js sheet plan.json --lang en -o sheet.en.md   # 英文抄卡清单
 ```
 
 数据目录默认是 `<仓库>/data`，可用环境变量 `COC_DATA_DIR` 指向别处。
+
+## 英文输出
+
+`coc.js` 的每个子命令（`skills` / `jobs` / `job` / `verify` / `render` / `sheet`）都支持 `--lang zh|en`，默认 `zh`。
+
+- **中文名是规范键**：`plan.json` 与数据文件永远用中文技能名和职业名。`--lang en` 时查询输出给英文显示名加中文 `key`（几选一组还有 `candidate_keys` / `label_zh`），写 plan 时用中文键。
+- 校验消息、卡片栏目、抄卡清单、几选一标签、点数公式、信用评级档位都会跟着切英文。
+- 你自己写的自由文本（姓名、背景、物品、武器）不翻译，按你想要的卡片语言写。
+- 英文名来自 `data/i18n/en.json`（随仓库分发，GPL-3.0）；某个名称没有英文条目时保留中文名，并在 stderr 提示。
 
 ## 房规与可配置项
 
@@ -89,6 +105,7 @@ node scripts/coc.js sheet plan.json -o sheet.md             # 抄卡清单
 ```bash
 node tests/smoke.mjs       # 掷骰 → 组 plan → 校验
 node tests/negative.mjs    # 30 项反例：手改属性、投非本职、超预算、几选一投超、信用评级二选一……
+node tests/i18n.mjs        # 英文表不许漏键、不许留中文；中英判定结果必须一致
 ```
 
 需要先构建数据。
@@ -97,5 +114,6 @@ node tests/negative.mjs    # 30 项反例：手改属性、投非本职、超预
 
 - 本仓库的代码、文档与 `data/rules.json`：**MIT**。
 - `data/skills.json` / `data/jobs.json`：派生自 trpg-saikou（GPL-3.0），不随仓库分发，构建后按 GPL-3.0 使用。
+- `data/i18n/en.json`：随仓库分发的英文显示名表，键集与上游数据一致，按 **GPL-3.0** 处理。
 - 《克苏鲁的呼唤》规则内容与译名版权归 Chaosium 及其授权方所有。本仓库不包含任何官方角色卡文件或规则原文，只输出自己的 HTML 卡与抄卡清单。
-- 数据来源、已修正的错值与已知分歧见 `references/data-provenance.md`。
+- 数据来源、已修正的错值与已知分歧见 `references/data-provenance.md`（英文版 `references/data-provenance.en.md`）。

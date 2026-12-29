@@ -1,28 +1,36 @@
 // 规则引擎：加载数据、算派生值、校验 plan。
 // 规则数值全部来自 data/*.json，本文件只做计算与校验，不内置任何规则数字。
+// 判定逻辑始终跑在中文键上；消息与显示名的语言由 createI18n 决定（见 i18n.js）。
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createI18n } from './i18n.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const SKILL_DATA = join(HERE, '..', '..', 'data');
 // 数据目录：默认 <skill>/data，可用环境变量 COC_DATA_DIR 指向别处
 // （职业表与技能表不随开源仓库分发时，方便指向自己构建的数据）
-const DATA = process.env.COC_DATA_DIR || join(HERE, '..', '..', 'data');
+const DATA = process.env.COC_DATA_DIR || SKILL_DATA;
 
 let cache = null;
 
-function readJson(f) {
-  const p = join(DATA, f);
+function readJsonAt(dir, f) {
   try {
-    return JSON.parse(readFileSync(p, 'utf8'));
+    return JSON.parse(readFileSync(join(dir, f), 'utf8'));
   } catch (e) {
-    if (e.code === 'ENOENT') {
-      throw new Error(
-        `缺少数据文件 ${p}。职业表与技能表不随本仓库分发，请先构建数据（见 README 的「构建数据」一节）。`,
-      );
-    }
+    if (e.code === 'ENOENT') return undefined;
     throw e;
   }
+}
+
+function readJson(f) {
+  const v = readJsonAt(DATA, f);
+  if (v === undefined) {
+    throw new Error(
+      `缺少数据文件 ${join(DATA, f)}。职业表与技能表不随本仓库分发，请先构建数据（见 README 的「构建数据」一节）。`,
+    );
+  }
+  return v;
 }
 
 export function loadData() {
@@ -35,6 +43,16 @@ export function loadData() {
     },
     get jobs() {
       return (this._jobs ??= readJson('jobs.json'));
+    },
+    // 英文显示名是可选的：先找 COC_DATA_DIR，再退回 skill 自带的 data/i18n/en.json
+    get i18n() {
+      if (this._i18n !== undefined) return this._i18n;
+      const dirs = DATA === SKILL_DATA ? [SKILL_DATA] : [DATA, SKILL_DATA];
+      for (const d of dirs) {
+        const v = readJsonAt(d, join('i18n', 'en.json'));
+        if (v !== undefined) return (this._i18n = v);
+      }
+      return (this._i18n = null);
     },
   };
   return cache;
@@ -130,6 +148,18 @@ export function expandJobSkills(data, job) {
     else out.push(s);
   }
   return out;
+}
+
+// 组基报错时举的专精例子：取同组第一个可直接投点的专精，取不到才退回老写法
+function fieldExample(data, name) {
+  const g = (data.skills[name] || {}).group;
+  if (g) {
+    const cand = Object.keys(data.skills).find(
+      (n) => data.skills[n].group === g && data.skills[n].selectable !== false && !data.skills[n].alias_of,
+    );
+    if (cand) return cand;
+  }
+  return `${name}(摄影)`;
 }
 
 // ---- 职业说明里的「任一 / 或」几选一结构 ----
@@ -256,7 +286,10 @@ export function pickOneGroups(data, job) {
   return [...groups.values()];
 }
 
-export function verify(data, plan) {
+// opts.lang：'zh'（默认）或 'en'，只影响消息与显示名，不影响判定结果
+export function verify(data, plan, opts = {}) {
+  const L = createI18n(data, opts.lang || 'zh');
+  const t = L.t;
   const errors = [];
   const warnings = [];
   const r = data.rules;
@@ -264,6 +297,7 @@ export function verify(data, plan) {
   const basic = plan.basic || {};
   const age = basic.age;
   const era = basic.era || 'modern';
+  const occName = L.job(basic.occupation);
 
   // --- 基本信息 ---
   let job = data.jobs.jobs[basic.occupation];
@@ -273,63 +307,59 @@ export function verify(data, plan) {
     isCustomJob = true;
   }
   if (!job) {
-    err(errors, 'OCCUPATION_UNKNOWN', 'basic.occupation',
-      `职业表里没有「${basic.occupation}」。用 coc.js jobs 看可选职业，或在 plan 里给 custom_occupation（需自带 formula / credit / skills）。`);
+    err(errors, 'OCCUPATION_UNKNOWN', 'basic.occupation', t('OCCUPATION_UNKNOWN', { occupation: basic.occupation }));
   } else if (isCustomJob) {
     // 规则书对自创职业的三条限制：至多两个属性作点数基准、专属技能至多八项、必须定出信用范围
     const co = plan.custom_occupation;
     const lim = r.custom_occupation || {};
     if (!Array.isArray(co.formula) || !co.formula.length) {
-      err(errors, 'CUSTOM_OCC_SHAPE', 'custom_occupation.formula',
-        'custom_occupation.formula 必须是数组，每项是一组「几选一」，如 [[{"attr":"edu","mult":2}]]。');
+      err(errors, 'CUSTOM_OCC_SHAPE', 'custom_occupation.formula', t('CUSTOM_OCC_SHAPE_FORMULA'));
     } else {
       const attrs = new Set(co.formula.flat().map((o) => o && o.attr));
       const bad = [...attrs].filter((a) => !ATTRS.includes(a));
       if (bad.length) {
-        err(errors, 'CUSTOM_OCC_SHAPE', 'custom_occupation.formula', `formula 里的属性名无效：${bad.join('、')}。`);
+        err(errors, 'CUSTOM_OCC_SHAPE', 'custom_occupation.formula',
+          t('CUSTOM_OCC_SHAPE_ATTRS', { bad: L.list(bad.map(L.attr)) }));
       } else if (lim.max_attrs && attrs.size > lim.max_attrs) {
         err(errors, 'CUSTOM_OCC_TOO_MANY_ATTRS', 'custom_occupation.formula',
-          `自创职业至多选 ${lim.max_attrs} 个属性作点数基准，当前用了 ${attrs.size} 个。`);
+          t('CUSTOM_OCC_TOO_MANY_ATTRS', { max: lim.max_attrs, used: attrs.size }));
       }
     }
     if (!Array.isArray(co.skills) || !co.skills.length) {
-      err(errors, 'CUSTOM_OCC_SHAPE', 'custom_occupation.skills', 'custom_occupation.skills 必须是非空数组。');
+      err(errors, 'CUSTOM_OCC_SHAPE', 'custom_occupation.skills', t('CUSTOM_OCC_SHAPE_SKILLS'));
     } else if (lim.max_skills && co.skills.length > lim.max_skills) {
       err(errors, 'CUSTOM_OCC_TOO_MANY_SKILLS', 'custom_occupation.skills',
-        `自创职业的专属技能至多 ${lim.max_skills} 项，当前 ${co.skills.length} 项。`);
+        t('CUSTOM_OCC_TOO_MANY_SKILLS', { max: lim.max_skills, used: co.skills.length }));
     }
     if (!Array.isArray(co.credit) || co.credit.length !== 2 || !co.credit.every(Number.isInteger)) {
-      err(errors, 'CUSTOM_OCC_SHAPE', 'custom_occupation.credit', 'custom_occupation.credit 必须是 [下限, 上限] 两个整数。');
+      err(errors, 'CUSTOM_OCC_SHAPE', 'custom_occupation.credit', t('CUSTOM_OCC_SHAPE_CREDIT'));
     }
-    warn(warnings, 'CUSTOM_OCCUPATION', 'custom_occupation',
-      `「${basic.occupation}」是自创职业，不在职业表里；规则书要求自创职业须经守密人同意，交付时要说明。`);
+    warn(warnings, 'CUSTOM_OCCUPATION', 'custom_occupation', t('CUSTOM_OCCUPATION', { occupation: occName }));
   }
   if (!Number.isInteger(age)) {
-    err(errors, 'AGE_INVALID', 'basic.age', '年龄必须是整数。');
+    err(errors, 'AGE_INVALID', 'basic.age', t('AGE_INVALID'));
   } else if (age < r.age_range.min || age > r.age_range.max) {
     err(errors, 'AGE_OUT_OF_RANGE', 'basic.age',
-      `年龄 ${age} 超出规则书支持的 ${r.age_range.min}–${r.age_range.max}；超出需守密人另行裁定。`);
+      t('AGE_OUT_OF_RANGE', { age, min: r.age_range.min, max: r.age_range.max }));
   }
 
   // --- 属性 ---
   for (const a of ATTRS) {
     const v = ch[a];
     if (!Number.isInteger(v)) {
-      err(errors, 'ATTR_INVALID', `characteristics.${a}`, `${a} 必须是整数，当前 ${v}。`);
+      err(errors, 'ATTR_INVALID', `characteristics.${a}`, t('ATTR_INVALID', { attr: L.attr(a), value: v }));
     } else if (v < 1 || v > 99) {
-      err(errors, 'ATTR_RANGE', `characteristics.${a}`, `${a}=${v} 超出 1–99。`);
+      err(errors, 'ATTR_RANGE', `characteristics.${a}`, t('ATTR_RANGE', { attr: L.attr(a), value: v }));
     }
   }
   if (Number.isInteger(ch.int) && ch.int < 40) {
-    warn(warnings, 'INT_LOW', 'characteristics.int',
-      `智力 ${ch.int} 低于 40；规则书要求智力与体型不低于 40，除非守密人允许。`);
+    warn(warnings, 'INT_LOW', 'characteristics.int', t('INT_LOW', { value: ch.int }));
   }
   if (Number.isInteger(ch.siz) && ch.siz < 40) {
-    warn(warnings, 'SIZ_LOW', 'characteristics.siz',
-      `体型 ${ch.siz} 低于 40；规则书要求智力与体型不低于 40，除非守密人允许。`);
+    warn(warnings, 'SIZ_LOW', 'characteristics.siz', t('SIZ_LOW', { value: ch.siz }));
   }
   if (Number.isInteger(plan.luck) && (plan.luck < 15 || plan.luck > 90)) {
-    err(errors, 'LUCK_RANGE', 'luck', `幸运 ${plan.luck} 超出 3D6×5 的 15–90。`);
+    err(errors, 'LUCK_RANGE', 'luck', t('LUCK_RANGE', { luck: plan.luck }));
   }
 
   // --- 派生值 ---
@@ -344,11 +374,11 @@ export function verify(data, plan) {
       const sum = Object.values(dist).reduce((a, b) => a + b, 0);
       if (sum !== -band.pool_delta) {
         err(errors, 'AGE_POOL_MISMATCH', 'age_adjust.pool',
-          `年龄 ${age} 需从 ${band.pool.join('/')} 合计减 ${-band.pool_delta} 点，plan.age_adjust.pool 合计为 ${sum}。`);
+          t('AGE_POOL_MISMATCH', { age, pool: band.pool.map(L.attr).join('/'), need: -band.pool_delta, sum }));
       }
       for (const a of band.pool) {
         if (!(a in dist)) {
-          err(errors, 'AGE_POOL_INCOMPLETE', 'age_adjust.pool', `age_adjust.pool 缺少 ${a} 的分配。`);
+          err(errors, 'AGE_POOL_INCOMPLETE', 'age_adjust.pool', t('AGE_POOL_INCOMPLETE', { attr: L.attr(a) }));
         }
       }
     }
@@ -360,16 +390,14 @@ export function verify(data, plan) {
       else expect = roll.raw[a];
       if (ch[a] !== expect) {
         err(errors, 'ATTR_NOT_FROM_ROLL', `characteristics.${a}`,
-          `${a}=${ch[a]} 与掷骰结果推算的 ${expect} 不符（原始 ${roll.raw[a]}）。属性只能来自掷骰 + 年龄调整，不能手工改写。`);
+          t('ATTR_NOT_FROM_ROLL', { attr: L.attr(a), value: ch[a], expect, raw: roll.raw[a] }));
       }
     }
     if (plan.luck !== roll.luck) {
-      err(errors, 'LUCK_NOT_FROM_ROLL', 'luck',
-        `幸运 ${plan.luck} 与掷骰结果 ${roll.luck} 不符。`);
+      err(errors, 'LUCK_NOT_FROM_ROLL', 'luck', t('LUCK_NOT_FROM_ROLL', { luck: plan.luck, rollLuck: roll.luck }));
     }
   } else {
-    warn(warnings, 'NO_ROLL_RECORD', 'roll',
-      'plan 里没有 roll 记录，无法校验属性是否来自真实掷骰。建卡应先跑 scripts/roll.js 并把输出写进 plan.roll。');
+    warn(warnings, 'NO_ROLL_RECORD', 'roll', t('NO_ROLL_RECORD'));
   }
 
   // --- 技能 ---
@@ -388,66 +416,65 @@ export function verify(data, plan) {
   for (const [name, pts] of Object.entries(occ)) {
     const s = data.skills[name];
     if (!s) {
-      err(errors, 'SKILL_UNKNOWN', `skills.occupation.${name}`, `技能表里没有「${name}」。`);
+      err(errors, 'SKILL_UNKNOWN', `skills.occupation.${name}`, t('SKILL_UNKNOWN', { name }));
       continue;
     }
     if (!Number.isInteger(pts) || pts < 0) {
-      err(errors, 'POINTS_INVALID', `skills.occupation.${name}`, `点数必须是正整数，当前 ${pts}。`);
+      err(errors, 'POINTS_INVALID', `skills.occupation.${name}`, t('POINTS_INVALID', { name: L.skill(name), pts }));
       continue;
     }
     occUsed += pts;
     if (s.selectable === false) {
       err(errors, 'SKILL_NEEDS_FIELD', `skills.occupation.${name}`,
-        `「${name}」是未指定专精的组基，必须投到具体专精（如 ${name}(摄影)）。`);
+        t('SKILL_NEEDS_FIELD', { name: L.skill(name), example: L.skill(fieldExample(data, name)) }));
     }
     if (name === '克苏鲁神话') {
-      err(errors, 'MYTHOS_FORBIDDEN', `skills.occupation.${name}`, '克苏鲁神话不得在建卡时投入点数。');
+      err(errors, 'MYTHOS_FORBIDDEN', `skills.occupation.${name}`, t('MYTHOS_FORBIDDEN'));
     }
     if (job && !allowed.has(name)) {
       err(errors, 'PRO_SKILL_NOT_OCCUPATION', `skills.occupation.${name}`,
-        `「${name}」不是「${basic.occupation}」的本职技能，职业点数不能投给它。`);
+        t('PRO_SKILL_NOT_OCCUPATION', { name: L.skill(name), occupation: occName }));
     }
     if (s.eras && !s.eras.includes(era)) {
       err(errors, 'SKILL_ERA', `skills.occupation.${name}`,
-        `「${name}」是 ${s.eras.join('/')} 时代专有技能，当前时代为 ${era}。`);
+        t('SKILL_ERA', { name: L.skill(name), eras: s.eras.join('/'), era }));
     }
     const base = skillBase(data, name, ch);
     const final = base + pts;
     finals[name] = final;
     if (final > capOcc) {
       err(errors, 'PRO_SKILL_CAP', `skills.occupation.${name}`,
-        `「${name}」最终值 ${final}（基础 ${base} + 职业点 ${pts}）超过上限 ${capOcc}。`);
+        t('PRO_SKILL_CAP', { name: L.skill(name), final, base, pts, cap: capOcc }));
     }
   }
 
   for (const [name, pts] of Object.entries(int)) {
     const s = data.skills[name];
     if (!s) {
-      err(errors, 'SKILL_UNKNOWN', `skills.interest.${name}`, `技能表里没有「${name}」。`);
+      err(errors, 'SKILL_UNKNOWN', `skills.interest.${name}`, t('SKILL_UNKNOWN', { name }));
       continue;
     }
     if (!Number.isInteger(pts) || pts < 0) {
-      err(errors, 'POINTS_INVALID', `skills.interest.${name}`, `点数必须是正整数，当前 ${pts}。`);
+      err(errors, 'POINTS_INVALID', `skills.interest.${name}`, t('POINTS_INVALID', { name: L.skill(name), pts }));
       continue;
     }
     intUsed += pts;
     if (s.selectable === false) {
-      err(errors, 'SKILL_NEEDS_FIELD', `skills.interest.${name}`,
-        `「${name}」是未指定专精的组基，必须投到具体专精。`);
+      err(errors, 'SKILL_NEEDS_FIELD', `skills.interest.${name}`, t('SKILL_NEEDS_FIELD_INT', { name: L.skill(name) }));
     }
     if (name === '克苏鲁神话') {
-      err(errors, 'MYTHOS_FORBIDDEN', `skills.interest.${name}`, '克苏鲁神话不得在建卡时投入点数。');
+      err(errors, 'MYTHOS_FORBIDDEN', `skills.interest.${name}`, t('MYTHOS_FORBIDDEN'));
     }
     if (s.eras && !s.eras.includes(era)) {
       err(errors, 'SKILL_ERA', `skills.interest.${name}`,
-        `「${name}」是 ${s.eras.join('/')} 时代专有技能，当前时代为 ${era}。`);
+        t('SKILL_ERA', { name: L.skill(name), eras: s.eras.join('/'), era }));
     }
     const base = skillBase(data, name, ch);
     const final = base + pts + (occ[name] || 0);
     finals[name] = final;
     if (final > capInt) {
       err(errors, 'INT_SKILL_CAP', `skills.interest.${name}`,
-        `「${name}」最终值 ${final} 超过兴趣技能上限 ${capInt}。`);
+        t('INT_SKILL_CAP', { name: L.skill(name), final, cap: capInt }));
     }
   }
 
@@ -457,26 +484,22 @@ export function verify(data, plan) {
   if (plan.credit !== undefined && plan.credit !== null) {
     // 房规：信用评级不花技能点，直接在职业区间内定值
     if (!Number.isInteger(plan.credit) || plan.credit < 0 || plan.credit > 99) {
-      err(errors, 'CREDIT_INVALID', 'credit', `plan.credit 必须是 0–99 的整数，当前 ${plan.credit}。`);
+      err(errors, 'CREDIT_INVALID', 'credit', t('CREDIT_INVALID', { value: plan.credit }));
     } else if (creditPts > 0) {
-      err(errors, 'CREDIT_BOTH', 'credit',
-        `plan.credit 已直接定值（${plan.credit}），就不要再给「信用评级」投 ${creditPts} 点技能点。二选一。`);
+      err(errors, 'CREDIT_BOTH', 'credit', t('CREDIT_BOTH', { credit: plan.credit, pts: creditPts }));
     } else {
       creditFinal = plan.credit;
-      warn(warnings, 'CREDIT_DIRECT_VALUE', 'credit',
-        `信用评级 ${creditFinal} 是直接定值（plan.credit），没有花技能点；规则书默认由本职技能点投入，这是房规，请与守密人确认。`);
+      warn(warnings, 'CREDIT_DIRECT_VALUE', 'credit', t('CREDIT_DIRECT_VALUE', { value: creditFinal }));
     }
   }
   finals['信用评级'] = creditFinal;
   if (job && Array.isArray(job.credit) && job.credit.length === 2) {
     const [lo, hi] = job.credit;
     if (creditFinal < lo) {
-      err(errors, 'CREDIT_TOO_LOW', 'credit_rating',
-        `信用评级 ${creditFinal} 低于「${basic.occupation}」的下限 ${lo}。`);
+      err(errors, 'CREDIT_TOO_LOW', 'credit_rating', t('CREDIT_TOO_LOW', { value: creditFinal, occupation: occName, lo }));
     }
     if (creditFinal > hi) {
-      err(errors, 'CREDIT_TOO_HIGH', 'credit_rating',
-        `信用评级 ${creditFinal} 高于「${basic.occupation}」的上限 ${hi}。`);
+      err(errors, 'CREDIT_TOO_HIGH', 'credit_rating', t('CREDIT_TOO_HIGH', { value: creditFinal, occupation: occName, hi }));
     }
   }
 
@@ -485,27 +508,26 @@ export function verify(data, plan) {
   if (job) {
     const p = occPoints(data, job, ch, plan.formula_choice);
     occBudget = p.total;
-    const formulaText = job.formula_text || '自创职业公式';
+    const formulaText = L.formulaText(job);
     if (p.needsChoice) {
       warn(warnings, 'FORMULA_CHOICE_MISSING', 'formula_choice',
-        `「${basic.occupation}」的点数公式含多选一（${formulaText}），但 plan 没给 formula_choice；已按各组最大值估算预算。`);
+        t('FORMULA_CHOICE_MISSING', { occupation: occName, formula: formulaText }));
     }
     if (occUsed > p.total) {
       err(errors, 'PRO_POINTS_OVER', 'skills.occupation',
-        `职业点数用了 ${occUsed}，超过预算 ${p.total}（${formulaText}）。`);
+        t('PRO_POINTS_OVER', { used: occUsed, total: p.total, formula: formulaText }));
     }
   }
   const intBudget = Number.isInteger(ch.int) ? ch.int * 2 : 0;
   if (intUsed > intBudget) {
-    err(errors, 'INT_POINTS_OVER', 'skills.interest',
-      `兴趣点数用了 ${intUsed}，超过智力×2 = ${intBudget}。`);
+    err(errors, 'INT_POINTS_OVER', 'skills.interest', t('INT_POINTS_OVER', { used: intUsed, budget: intBudget }));
   }
 
   // --- 武器 ---
   for (const [i, w] of (plan.weapons || []).entries()) {
     if (w.skill && !data.skills[w.skill]) {
       err(errors, 'WEAPON_SKILL_UNKNOWN', `weapons[${i}].skill`,
-        `武器「${w.name}」用的技能「${w.skill}」不在技能表里。`);
+        t('WEAPON_SKILL_UNKNOWN', { weapon: w.name, skill: w.skill }));
     }
   }
 
@@ -517,7 +539,13 @@ export function verify(data, plan) {
         .map(([n]) => n);
       if (picked.length > g.allowed) {
         warn(warnings, 'OCC_PICK_ONE_OVER', 'skills.occupation',
-          `「${basic.occupation}」的「${g.label}」是几选一（至多投 ${g.allowed} 项），职业点却投了 ${picked.length} 项：${picked.join('、')}。请只留 ${g.allowed} 项，其余改投兴趣点或别的本职技能；若守密人允许多选，在交付说明里写明。`);
+          t('OCC_PICK_ONE_OVER', {
+            occupation: occName,
+            label: L.pickOneLabel(g),
+            allowed: g.allowed,
+            count: picked.length,
+            picked: L.list(picked.map(L.skill)),
+          }));
       }
     }
   }
@@ -531,28 +559,26 @@ export function verify(data, plan) {
   };
   for (const d of r.known_discrepancies || []) {
     if (d.when && !conds[d.when]) continue;
-    warn(warnings, 'KNOWN_DISCREPANCY', d.field, d.message);
+    warn(warnings, 'KNOWN_DISCREPANCY', d.field, L.discrepancy(d.field, d.message));
   }
   // 上限是房规：plan 显式给了 caps 视为玩家/守密人已认可，不再提醒
   if (!plan.caps && r.caps) {
-    warn(warnings, 'CAPS_ARE_HOUSE_RULE', 'caps',
-      `技能上限 ${capOcc}/${capInt} 是常见房规，不是 7 版官方硬规则；规则书只提供可选的「保险」规则（一般 75%）。若守密人已认可，在 plan.caps 里显式写一次即可消除本条。`);
+    warn(warnings, 'CAPS_ARE_HOUSE_RULE', 'caps', t('CAPS_ARE_HOUSE_RULE', { capOcc, capInt }));
   }
 
   // --- 人设来源（照用户本人车卡时）---
   if (plan.persona && plan.persona.confirmed !== true) {
     err(errors, 'PERSONA_NOT_CONFIRMED', 'persona.confirmed',
-      `plan.persona 记了人设来源（${plan.persona.source || '未注明'}），但 confirmed 不为 true。人设必须先经用户确认再车卡，见 references/persona.md。`);
+      t('PERSONA_NOT_CONFIRMED', { source: plan.persona.source || (L.isEn ? 'not stated' : '未注明') }));
   }
 
   // --- 可追溯性 ---
   const rationale = plan.rationale || {};
   if (Object.keys(rationale).length < 3) {
-    warn(warnings, 'RATIONALE_THIN', 'rationale',
-      `rationale 只有 ${Object.keys(rationale).length} 条；建议至少给 3 个关键数值（职业选择、核心技能、信用评级）写明依据。`);
+    warn(warnings, 'RATIONALE_THIN', 'rationale', t('RATIONALE_THIN', { count: Object.keys(rationale).length }));
   }
 
-  return {
+  const out = {
     valid: errors.length === 0,
     errors,
     warnings,
@@ -563,4 +589,10 @@ export function verify(data, plan) {
     },
     skill_finals: finals,
   };
+  if (L.isEn) {
+    out.lang = 'en';
+    out.skill_finals_en = Object.fromEntries(Object.entries(finals).map(([k, v]) => [L.skill(k), v]));
+    if (L.missing.size) out.untranslated = [...L.missing];
+  }
+  return out;
 }

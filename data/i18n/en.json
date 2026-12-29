@@ -1,0 +1,634 @@
+{
+  "_license": "GPL-3.0-or-later",
+  "_source": "English display names for the skill/occupation data built from masquevil/trpg-saikou (GPL-3.0). Chinese keys are canonical; values are display-only.",
+  "rules": {
+    "characteristics": {
+      "str": "Strength",
+      "con": "Constitution",
+      "siz": "Size",
+      "dex": "Dexterity",
+      "app": "Appearance",
+      "int": "Intelligence",
+      "pow": "Power",
+      "edu": "Education"
+    },
+    "luck": "Luck",
+    "edu_check_rule": "Roll 1d100; if the result is above the current Education value, Education increases by 1d10, to a maximum of 99.",
+    "mov_rule": "MOV is 7 when both DEX and STR are lower than SIZ, 9 when both are higher, and 8 otherwise; then apply the age modifier.",
+    "mov_age_note": "The age modifier is already folded into age[].mov_delta.",
+    "caps_note": "A common house rule in the Chinese community, not an official 7th edition rule. The rulebook only offers the optional \"skill level insurance\" rule (usually 75%). Override it in plan.caps.",
+    "custom_occupation_note": "The rulebook's three limits on custom occupations: at most two characteristics may serve as point bases; at most eight occupation skills; a Credit Rating range must be set. Custom occupations need Keeper approval.",
+    "credit_levels_note": "Amounts are in US dollars, paraphrased from the rulebook's \"Cash and Other Assets\" table. For non-US settings such as 1923 Switzerland the Keeper should re-price them.",
+    "credit_levels": {
+      "destitute": "Destitute",
+      "poor": "Poor",
+      "average": "Average",
+      "comfortable": "Comfortable",
+      "wealthy": "Wealthy",
+      "richest": "Richest"
+    },
+    "known_discrepancies": {
+      "age[15-19].pool": "Sources disagree on the STR/SIZ deduction for ages 15-19: most Chinese references say \"remove 5 points in total\", while the Chinese translation of the rulebook says \"remove 5 from each\". This engine implements \"remove 5 in total\". To change it, edit pool_delta and pool in data/rules.json, or confirm the reading with the Keeper when handing the character over.",
+      "skills.生存": "The upstream dataset (trpg-saikou family) lists Survival with a base of 5; it has been corrected to the official 7th edition value of 10 (sources: the Akiha EXODUS modern sheet prints 10%, the RPG Stack 7e skill table says 10%, the Koyama COC7 generator says 10%)."
+    }
+  },
+  "skills": {
+    "信用评级": "Credit Rating",
+    "克苏鲁神话": "Cthulhu Mythos",
+    "侦查": "Spot Hidden",
+    "聆听": "Listen",
+    "取悦": "Charm",
+    "话术": "Fast Talk",
+    "恐吓": "Intimidate",
+    "说服": "Persuade",
+    "心理学": "Psychology",
+    "母语": "Own Language",
+    "母语(汉语)": "Own Language (Chinese)",
+    "母语(英语)": "Own Language (English)",
+    "母语(日语)": "Own Language (Japanese)",
+    "母语(法语)": "Own Language (French)",
+    "母语(俄语)": "Own Language (Russian)",
+    "母语(德语)": "Own Language (German)",
+    "母语(韩语)": "Own Language (Korean)",
+    "母语(粤语)": "Own Language (Cantonese)",
+    "母语(拉丁语)": "Own Language (Latin)",
+    "母语(荷兰语)": "Own Language (Dutch)",
+    "母语(挪威语)": "Own Language (Norwegian)",
+    "母语(丹麦语)": "Own Language (Danish)",
+    "母语(印度语)": "Own Language (Hindi)",
+    "母语(西班牙语)": "Own Language (Spanish)",
+    "母语(葡萄牙语)": "Own Language (Portuguese)",
+    "母语(阿拉伯语)": "Own Language (Arabic)",
+    "语言": "Language",
+    "语言(汉语)": "Language (Chinese)",
+    "语言(英语)": "Language (English)",
+    "语言(日语)": "Language (Japanese)",
+    "语言(法语)": "Language (French)",
+    "语言(俄语)": "Language (Russian)",
+    "语言(德语)": "Language (German)",
+    "语言(韩语)": "Language (Korean)",
+    "语言(粤语)": "Language (Cantonese)",
+    "语言(拉丁语)": "Language (Latin)",
+    "语言(荷兰语)": "Language (Dutch)",
+    "语言(挪威语)": "Language (Norwegian)",
+    "语言(丹麦语)": "Language (Danish)",
+    "语言(印度语)": "Language (Hindi)",
+    "语言(西班牙语)": "Language (Spanish)",
+    "语言(葡萄牙语)": "Language (Portuguese)",
+    "语言(阿拉伯语)": "Language (Arabic)",
+    "估价": "Appraise",
+    "乔装": "Disguise",
+    "潜行": "Stealth",
+    "追踪": "Track",
+    "读唇": "Lip Reading",
+    "人类学": "Anthropology",
+    "图书馆使用": "Library Use",
+    "生存": "Survival",
+    "生存(沙漠)": "Survival (Desert)",
+    "生存(森林)": "Survival (Forest)",
+    "生存(荒岛)": "Survival (Desert Island)",
+    "生存(高山)": "Survival (Mountains)",
+    "生存(海上)": "Survival (Sea)",
+    "攀爬": "Climb",
+    "跳跃": "Jump",
+    "游泳": "Swim",
+    "潜水": "Diving",
+    "艺术/手艺": "Art/Craft",
+    "艺术/手艺(表演)": "Art/Craft (Acting)",
+    "艺术/手艺(音乐)": "Art/Craft (Music)",
+    "艺术/手艺(绘画)": "Art/Craft (Painting)",
+    "艺术/手艺(艺术)": "Art/Craft (Fine Art)",
+    "艺术/手艺(摄影)": "Art/Craft (Photography)",
+    "艺术/手艺(写作)": "Art/Craft (Writing)",
+    "艺术/手艺(书法)": "Art/Craft (Calligraphy)",
+    "艺术/手艺(打字)": "Art/Craft (Typewriting)",
+    "艺术/手艺(速记)": "Art/Craft (Shorthand)",
+    "艺术/手艺(伪造)": "Art/Craft (Forgery)",
+    "艺术/手艺(烹饪)": "Art/Craft (Cooking)",
+    "艺术/手艺(裁缝)": "Art/Craft (Tailoring)",
+    "艺术/手艺(理发)": "Art/Craft (Barbering)",
+    "艺术/手艺(技术制图)": "Art/Craft (Technical Drawing)",
+    "艺术/手艺(耕作)": "Art/Craft (Farming)",
+    "艺术/手艺(木工)": "Art/Craft (Woodworking)",
+    "艺术/手艺(铁匠)": "Art/Craft (Blacksmithing)",
+    "艺术/手艺(焊接)": "Art/Craft (Welding)",
+    "艺术/手艺(管道工)": "Art/Craft (Plumbing)",
+    "妙手": "Sleight of Hand",
+    "锁匠": "Locksmith",
+    "电气维修": "Electrical Repair",
+    "机械维修": "Mechanical Repair",
+    "导航": "Navigate",
+    "骑术": "Ride",
+    "操纵重机": "Operate Heavy Machinery",
+    "汽车驾驶": "Drive Auto",
+    "驾驶": "Drive",
+    "驾驶(船)": "Drive (Boat)",
+    "驾驶(马车)": "Drive (Carriage)",
+    "驾驶(飞行器)": "Drive (Aircraft)",
+    "驯兽": "Animal Handling",
+    "计算机使用": "Computer Use",
+    "格斗": "Fighting",
+    "格斗(斗殴)": "Fighting (Brawl)",
+    "格斗(刀剑)": "Fighting (Sword)",
+    "格斗(矛)": "Fighting (Spear)",
+    "格斗(斧)": "Fighting (Axe)",
+    "格斗(绞索)": "Fighting (Garrote)",
+    "格斗(链锯)": "Fighting (Chainsaw)",
+    "格斗(链枷)": "Fighting (Flail)",
+    "格斗(鞭)": "Fighting (Whip)",
+    "射击": "Firearms",
+    "射击(手枪)": "Firearms (Handgun)",
+    "射击(步枪/霰弹枪)": "Firearms (Rifle/Shotgun)",
+    "射击(冲锋枪)": "Firearms (Submachine Gun)",
+    "射击(弓弩)": "Firearms (Bow/Crossbow)",
+    "射击(机枪)": "Firearms (Machine Gun)",
+    "射击(重武器)": "Firearms (Heavy Weapons)",
+    "闪避": "Dodge",
+    "投掷": "Throw",
+    "爆破": "Demolitions",
+    "炮术": "Artillery",
+    "急救": "First Aid",
+    "医学": "Medicine",
+    "精神分析": "Psychoanalysis",
+    "催眠": "Hypnosis",
+    "会计": "Accounting",
+    "法律": "Law",
+    "历史": "History",
+    "考古学": "Archaeology",
+    "博物学": "Natural World",
+    "神秘学": "Occult",
+    "电子学": "Electronics",
+    "科学": "Science",
+    "科学(数学)": "Science (Mathematics)",
+    "科学(物理)": "Science (Physics)",
+    "科学(化学)": "Science (Chemistry)",
+    "科学(药学)": "Science (Pharmacy)",
+    "科学(地质学)": "Science (Geology)",
+    "科学(生物学)": "Science (Biology)",
+    "科学(动物学)": "Science (Zoology)",
+    "科学(植物学)": "Science (Botany)",
+    "科学(天文学)": "Science (Astronomy)",
+    "科学(密码学)": "Science (Cryptography)",
+    "科学(气象学)": "Science (Meteorology)",
+    "科学(工程学)": "Science (Engineering)",
+    "科学(鉴证)": "Science (Forensics)",
+    "科学(制药)": "Science (Pharmaceutics)",
+    "艺术/手艺(文学)": "Art/Craft (Literature)",
+    "生存(高山/冰山)": "Survival (Mountains/Icebergs)"
+  },
+  "jobs": {
+    "会计师": {
+      "name": "Accountant",
+      "skill_description": "Accounting, Law, Library Use, Listen, Persuade, Spot Hidden"
+    },
+    "杂技演员": {
+      "name": "Acrobat",
+      "skill_description": "Climb, Dodge, Throw, Jump, Spot Hidden, Swim"
+    },
+    "戏剧演员": {
+      "name": "Stage Actor",
+      "skill_description": "Art/Craft (any), Disguise, Fighting (any), History, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "电影演员": {
+      "name": "Film Actor",
+      "skill_description": "Art/Craft (any), Disguise, Drive Auto, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "中介调查员": {
+      "name": "Intermediary Investigator",
+      "skill_description": "Fighting (Brawl), Firearms (any), Law, Library Use, Psychology, Stealth, Track, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "精神病医生(古典)": {
+      "name": "Psychiatrist (Classic)",
+      "skill_description": "Law, Listen, Medicine, Language (any), Psychoanalysis, Psychology, Science (Biology), Science (Chemistry)"
+    },
+    "动物训练师": {
+      "name": "Animal Trainer",
+      "skill_description": "Jump, Listen, Natural World, Animal Handling, Science (Zoology), Stealth, Track"
+    },
+    "文物学家(原作向)": {
+      "name": "Antiquarian (Original)",
+      "skill_description": "Appraise, Art/Craft (any), History, Library Use, Language (any), Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "古董商": {
+      "name": "Antique Dealer",
+      "skill_description": "Accounting, Appraise, Drive Auto, History, Library Use, Navigate, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "考古学家(原作向)": {
+      "name": "Archaeologist (Original)",
+      "skill_description": "Appraise, Archaeology, History, Language (any), Library Use, Spot Hidden, Mechanical Repair, (Navigate or Science (any))"
+    },
+    "建筑师": {
+      "name": "Architect",
+      "skill_description": "Accounting, Art/Craft (any), Law, Own Language (any), Persuade, Psychology, Science (Mathematics), (Computer Use or Library Use)"
+    },
+    "艺术家": {
+      "name": "Artist",
+      "skill_description": "Art/Craft (any), Language (any), Psychology, Spot Hidden, (History or Natural World), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "精神病院护工": {
+      "name": "Asylum Attendant",
+      "skill_description": "Dodge, Fighting (Brawl), First Aid, Listen, Psychology, Stealth, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "运动员": {
+      "name": "Athlete",
+      "skill_description": "Climb, Jump, Fighting (Brawl), Ride, Swim, Throw, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "作家(原作向)": {
+      "name": "Writer (Original)",
+      "skill_description": "Art/Craft (Literature), History, Language (any), Own Language (any), Psychology, Library Use, (Natural World or Occult)"
+    },
+    "酒保": {
+      "name": "Bartender",
+      "skill_description": "Accounting, Fighting (Brawl), Listen, Psychology, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "猎人": {
+      "name": "Hunter",
+      "skill_description": "Firearms (any), Natural World, Navigate, Science (Zoology), Stealth, Track, (Listen or Spot Hidden), (Language (any) or Survival (any))"
+    },
+    "书商": {
+      "name": "Bookseller",
+      "skill_description": "Accounting, Appraise, Drive Auto, History, Library Use, Own Language (any), Language (any), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "赏金猎人": {
+      "name": "Bounty Hunter",
+      "skill_description": "Drive Auto, Law, Psychology, Track, Stealth, (Electrical Repair or Electronics), (Fighting (any) or Firearms (any)), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "拳击手、摔跤手": {
+      "name": "Boxer/Wrestler",
+      "skill_description": "Dodge, Fighting (Brawl), Intimidate, Jump, Psychology, Spot Hidden"
+    },
+    "管家、佣人": {
+      "name": "Butler/Maid",
+      "skill_description": "Art/Craft (domestic, e.g. Cooking, Tailoring, Barbering), First Aid, Listen, Language (any), Psychology, Spot Hidden, (Accounting or Appraise)"
+    },
+    "神职人员": {
+      "name": "Clergy",
+      "skill_description": "Accounting, History, Library Use, Listen, Language (any), Psychology, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "程序员": {
+      "name": "Programmer",
+      "skill_description": "Computer Use, Electrical Repair, Electronics, Library Use, Science (any), Spot Hidden"
+    },
+    "黑客": {
+      "name": "Hacker",
+      "skill_description": "Computer Use, Electrical Repair, Electronics, Library Use, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "牛仔": {
+      "name": "Cowboy",
+      "skill_description": "Dodge, Jump, Ride, Survival (any), Throw, Track, (Fighting (any) or Firearms (any)), (First Aid or Natural World)"
+    },
+    "工匠": {
+      "name": "Artisan",
+      "skill_description": "Accounting, Art/Craft (any), Art/Craft (any), Mechanical Repair, Natural World, Spot Hidden"
+    },
+    "刺客": {
+      "name": "Assassin",
+      "skill_description": "Disguise, Electrical Repair, Fighting (any), Firearms (any), Locksmith, Mechanical Repair, Stealth, Psychology"
+    },
+    "银行劫匪": {
+      "name": "Bank Robber",
+      "skill_description": "Drive Auto, Fighting (any), Firearms (any), Intimidate, Locksmith, Operate Heavy Machinery, (Electrical Repair or Mechanical Repair)"
+    },
+    "打手、暴徒": {
+      "name": "Thug/Bruiser",
+      "skill_description": "Drive Auto, Fighting (any), Firearms (any), Psychology, Stealth, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "窃贼": {
+      "name": "Burglar",
+      "skill_description": "Appraise, Climb, Listen, Locksmith, Sleight of Hand, Stealth, Spot Hidden, (Electrical Repair or Mechanical Repair)"
+    },
+    "欺诈师": {
+      "name": "Con Artist",
+      "skill_description": "Appraise, Art/Craft (Acting), Listen, Psychology, Sleight of Hand, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade), (Law or Language (any))"
+    },
+    "独行罪犯": {
+      "name": "Lone Criminal",
+      "skill_description": "Appraise, Stealth, Psychology, Spot Hidden, (Art/Craft (Acting) or Disguise), (Fighting (any) or Firearms (any)), (Locksmith or Mechanical Repair), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "女飞贼(古典)": {
+      "name": "Female Cat Burglar (Classic)",
+      "skill_description": "Art/Craft (any), Drive Auto, Listen, Stealth, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade), (Fighting (Brawl) or Firearms (any))"
+    },
+    "赃物贩子": {
+      "name": "Fence",
+      "skill_description": "Accounting, Appraise, Art/Craft (Forgery), History, Library Use, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "赝造者": {
+      "name": "Forger",
+      "skill_description": "Accounting, Appraise, Art/Craft (Forgery), History, Library Use, Spot Hidden, Sleight of Hand"
+    },
+    "走私者": {
+      "name": "Smuggler",
+      "skill_description": "Firearms (any), Listen, Navigate, Psychology, Sleight of Hand, Spot Hidden, (Drive Auto or Drive (Aircraft) or Drive (Boat)), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "混混": {
+      "name": "Hoodlum",
+      "skill_description": "Climb, Fighting (any), Firearms (any), Jump, Sleight of Hand, Stealth, Throw, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "教团首领": {
+      "name": "Cult Leader",
+      "skill_description": "Accounting, Occult, Psychology, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "除魅师(现代)": {
+      "name": "Debunker (Modern)",
+      "skill_description": "Drive Auto, History, Occult, Psychology, Stealth, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade), (Fighting (Brawl) or Firearms (any))"
+    },
+    "设计师": {
+      "name": "Designer",
+      "skill_description": "Accounting, Art/Craft (Photography), Art/Craft (any), Mechanical Repair, Psychology, Spot Hidden, (Computer Use or Library Use)"
+    },
+    "业余艺术爱好者(原作向)": {
+      "name": "Amateur Artist (Original)",
+      "skill_description": "Art/Craft (any), Firearms (any), Language (any), Ride, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "潜水员": {
+      "name": "Diver",
+      "skill_description": "Diving, First Aid, Mechanical Repair, Drive (Boat), Science (Biology), Spot Hidden, Swim"
+    },
+    "医生(原作向)": {
+      "name": "Doctor (Original)",
+      "skill_description": "First Aid, Medicine, Language (Latin), Psychology, Science (Biology), Science (Pharmaceutics)"
+    },
+    "流浪者": {
+      "name": "Wanderer",
+      "skill_description": "Climb, Jump, Listen, Navigate, Stealth, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "私人司机": {
+      "name": "Chauffeur",
+      "skill_description": "Drive Auto, Listen, Mechanical Repair, Navigate, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "司机": {
+      "name": "Driver",
+      "skill_description": "Accounting, Drive Auto, Listen, Mechanical Repair, Navigate, Psychology, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "出租车司机": {
+      "name": "Taxi Driver",
+      "skill_description": "Accounting, Drive Auto, Electrical Repair, Fast Talk, Mechanical Repair, Navigate, Spot Hidden"
+    },
+    "编辑": {
+      "name": "Editor",
+      "skill_description": "Accounting, History, Own Language (any), Psychology, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "政府官员": {
+      "name": "Government Official",
+      "skill_description": "Charm, History, Intimidate, Fast Talk, Listen, Own Language (any), Persuade, Psychology"
+    },
+    "工程师": {
+      "name": "Engineer",
+      "skill_description": "Art/Craft (Technical Drawing), Electrical Repair, Library Use, Mechanical Repair, Operate Heavy Machinery, Science (Engineering), Science (Physics)"
+    },
+    "艺人": {
+      "name": "Entertainer",
+      "skill_description": "Art/Craft (performance, e.g. Acting, Singing, Comedy, etc.), Disguise, Listen, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "探险家(古典)": {
+      "name": "Explorer (Classic)",
+      "skill_description": "Firearms (any), History, Jump, Natural World, Navigate, Language (any), Survival (any), (Climb or Swim)"
+    },
+    "农民": {
+      "name": "Farmer",
+      "skill_description": "Art/Craft (Farming), (Drive Auto or Drive (Carriage)), Mechanical Repair, Natural World, Operate Heavy Machinery, Track, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "司法人员": {
+      "name": "Judicial Officer",
+      "skill_description": "Drive Auto, Fighting (Brawl), Firearms (any), Law, Persuade, Stealth, Spot Hidden"
+    },
+    "消防员": {
+      "name": "Firefighter",
+      "skill_description": "Climb, Dodge, Drive Auto, First Aid, Jump, Mechanical Repair, Operate Heavy Machinery, Throw"
+    },
+    "驻外记者": {
+      "name": "Foreign Correspondent",
+      "skill_description": "History, Language (any), Own Language (any), Listen, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "法医": {
+      "name": "Forensic Pathologist",
+      "skill_description": "Language (any), Library Use, Medicine, Persuade, Science (Biology), Science (Forensics), Science (Pharmaceutics), Spot Hidden"
+    },
+    "赌徒": {
+      "name": "Gambler",
+      "skill_description": "Accounting, Art/Craft (Acting), Listen, Psychology, Sleight of Hand, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "黑帮老大": {
+      "name": "Mob Boss",
+      "skill_description": "Fighting (any), Firearms (any), Law, Listen, Psychology, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "黑帮马仔": {
+      "name": "Mobster",
+      "skill_description": "Drive Auto, Fighting (any), Firearms (any), Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "绅士/淑女": {
+      "name": "Gentleman/Lady",
+      "skill_description": "Art/Craft (any), Firearms (Rifle/Shotgun), History, Language (any), Navigate, Ride, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "游民": {
+      "name": "Vagrant",
+      "skill_description": "Art/Craft (any), Climb, Jump, Listen, Navigate, Stealth, (Locksmith or Sleight of Hand)"
+    },
+    "勤杂护工": {
+      "name": "Orderly",
+      "skill_description": "Electrical Repair, Fighting (Brawl), First Aid, Listen, Mechanical Repair, Psychology, Stealth, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "调查记者(原作向)": {
+      "name": "Investigative Reporter (Original)",
+      "skill_description": "(Art/Craft (Fine Art) or Art/Craft (Photography)), History, Library Use, Own Language (any), Psychology, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "通讯记者(原作向)": {
+      "name": "Correspondent (Original)",
+      "skill_description": "Art/Craft (Acting), History, Listen, Own Language (any), Psychology, Stealth, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "法官": {
+      "name": "Judge",
+      "skill_description": "History, Intimidate, Law, Library Use, Listen, Own Language (any), Persuade, Psychology"
+    },
+    "实验室助理": {
+      "name": "Laboratory Assistant",
+      "skill_description": "Electrical Repair, Language (any), Science (Chemistry), Science (any), Science (any), Spot Hidden, (Computer Use or Library Use)"
+    },
+    "伐木工": {
+      "name": "Lumberjack",
+      "skill_description": "Climb, Dodge, Fighting (Chainsaw), First Aid, Jump, Mechanical Repair, Throw, (Natural World or Science (Biology) or Science (Botany))"
+    },
+    "矿工": {
+      "name": "Miner",
+      "skill_description": "Climb, Science (Geology), Jump, Mechanical Repair, Operate Heavy Machinery, Stealth, Spot Hidden"
+    },
+    "律师": {
+      "name": "Lawyer",
+      "skill_description": "Accounting, Law, Library Use, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "图书馆管理员(原作向)": {
+      "name": "Librarian (Original)",
+      "skill_description": "Accounting, Library Use, Language (any), Own Language (any)"
+    },
+    "技工": {
+      "name": "Technician",
+      "skill_description": "Art/Craft (woodworking, welding, plumbing, etc.), Climb, Drive Auto, Electrical Repair, Mechanical Repair, Operate Heavy Machinery"
+    },
+    "军官": {
+      "name": "Military Officer",
+      "skill_description": "Accounting, Firearms (any), Navigate, First Aid, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "传教士": {
+      "name": "Missionary",
+      "skill_description": "Art/Craft (any), First Aid, Mechanical Repair, Medicine, Natural World, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "登山家": {
+      "name": "Mountaineer",
+      "skill_description": "Climb, First Aid, Jump, Listen, Navigate, Language (any), Survival (Mountains/Icebergs), Track"
+    },
+    "博物馆管理员": {
+      "name": "Museum Curator",
+      "skill_description": "Accounting, Appraise, Archaeology, History, Library Use, Occult, Language (any), Spot Hidden"
+    },
+    "音乐家": {
+      "name": "Musician",
+      "skill_description": "Art/Craft (Music), Listen, Psychology, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "护士": {
+      "name": "Nurse",
+      "skill_description": "First Aid, Listen, Medicine, Psychology, Science (Biology), Science (Chemistry), Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "神秘学家": {
+      "name": "Occultist",
+      "skill_description": "Anthropology, History, Library Use, Occult, Language (any), Science (Astronomy), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "旅行家": {
+      "name": "Traveler",
+      "skill_description": "Firearms (any), First Aid, Listen, Natural World, Navigate, Spot Hidden, Survival (any), Track"
+    },
+    "药剂师": {
+      "name": "Pharmacist",
+      "skill_description": "Accounting, First Aid, Language (Latin), Library Use, Psychology, Science (Chemistry), Science (Pharmaceutics), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "摄影师": {
+      "name": "Photographer",
+      "skill_description": "Art/Craft (Photography), Psychology, Science (Chemistry), Stealth, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "摄影记者": {
+      "name": "Photojournalist",
+      "skill_description": "Art/Craft (Photography), Climb, Language (any), Psychology, Science (Chemistry), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "飞行员": {
+      "name": "Pilot",
+      "skill_description": "Electrical Repair, Mechanical Repair, Navigate, Operate Heavy Machinery, Drive (Aircraft), Science (Astronomy)"
+    },
+    "特技飞行员(古典)": {
+      "name": "Stunt Pilot (Classic)",
+      "skill_description": "Accounting, Electrical Repair, Listen, Mechanical Repair, Navigate, Drive (Aircraft), Spot Hidden"
+    },
+    "警探(原作向)": {
+      "name": "Police Detective (Original)",
+      "skill_description": "Firearms (any), Law, Listen, Psychology, Spot Hidden, (Art/Craft (Acting) or Disguise), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "巡警(原作向)": {
+      "name": "Police Officer (Original)",
+      "skill_description": "Fighting (Brawl), Firearms (any), First Aid, Law, Psychology, Spot Hidden, (Drive Auto or Ride), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "私家侦探": {
+      "name": "Private Investigator",
+      "skill_description": "Art/Craft (Photography), Disguise, Law, Library Use, Psychology, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Fighting (any) or Firearms (any) or Locksmith or Computer Use)"
+    },
+    "教授(原作向)": {
+      "name": "Professor (Original)",
+      "skill_description": "Library Use, Language (any), Own Language (any), Psychology"
+    },
+    "淘金客": {
+      "name": "Prospector",
+      "skill_description": "Climb, First Aid, History, Mechanical Repair, Navigate, Science (Geology), Spot Hidden"
+    },
+    "性工作者": {
+      "name": "Sex Worker",
+      "skill_description": "Art/Craft (any), Dodge, Psychology, Sleight of Hand, Stealth, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "精神病学家": {
+      "name": "Psychiatrist",
+      "skill_description": "Language (any), Listen, Medicine, Persuade, Psychoanalysis, Psychology, Science (Biology), Science (Chemistry)"
+    },
+    "心理学家": {
+      "name": "Psychologist",
+      "skill_description": "Accounting, Library Use, Listen, Persuade, Psychoanalysis, Psychology"
+    },
+    "研究员": {
+      "name": "Researcher",
+      "skill_description": "History, Library Use, Language (any), Spot Hidden, Science (any), Science (any), Science (any), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "海军": {
+      "name": "Naval Sailor",
+      "skill_description": "Fighting (any), Firearms (any), First Aid, Navigate, Drive (Boat), Survival (Sea), Swim, (Electrical Repair or Mechanical Repair)"
+    },
+    "渔民": {
+      "name": "Fisherman",
+      "skill_description": "First Aid, Mechanical Repair, Natural World, Navigate, Drive (Boat), Spot Hidden, Swim, (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "推销员": {
+      "name": "Salesperson",
+      "skill_description": "Accounting, Drive Auto, Listen, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade), (Stealth or Sleight of Hand)"
+    },
+    "科学家": {
+      "name": "Scientist",
+      "skill_description": "Science (any), Science (any), Science (any), Language (any), Own Language (any), Spot Hidden, (Computer Use or Library Use), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "秘书": {
+      "name": "Secretary",
+      "skill_description": "Accounting, (Art/Craft (Typewriting) or Art/Craft (Shorthand)), Own Language (any), Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade), (Computer Use or Library Use)"
+    },
+    "店老板": {
+      "name": "Shopkeeper",
+      "skill_description": "Accounting, Electrical Repair, Listen, Mechanical Repair, Psychology, Spot Hidden, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "士兵": {
+      "name": "Soldier",
+      "skill_description": "Dodge, Fighting (any), Firearms (any), Stealth, Survival (any), First Aid, (Climb or Swim), (Mechanical Repair or Language (any))"
+    },
+    "间谍": {
+      "name": "Spy",
+      "skill_description": "Firearms (any), Listen, Language (any), Psychology, Sleight of Hand, Stealth, (Art/Craft (Acting) or Disguise), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "学生/实习生": {
+      "name": "Student/Intern",
+      "skill_description": "Library Use, Listen, (Own Language (any) or Language (any))"
+    },
+    "替身演员": {
+      "name": "Stunt Performer",
+      "skill_description": "Climb, Dodge, Fighting (any), First Aid, Jump, Swim, (Electrical Repair or Mechanical Repair), (Diving or Drive Auto or Drive (any) or Ride)"
+    },
+    "部落成员": {
+      "name": "Tribal Member",
+      "skill_description": "Climb, Listen, Natural World, Occult, Spot Hidden, Swim, Survival (any), (Fighting (any) or Throw)"
+    },
+    "殡葬师": {
+      "name": "Undertaker",
+      "skill_description": "Accounting, Drive Auto, History, Occult, Psychology, Science (Biology), Science (Chemistry), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "工会活动家": {
+      "name": "Union Activist",
+      "skill_description": "Accounting, Fighting (Brawl), Law, Listen, Operate Heavy Machinery, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "服务生": {
+      "name": "Waiter",
+      "skill_description": "Accounting, Art/Craft (any), Dodge, Listen, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "职员/主管": {
+      "name": "Clerk/Supervisor",
+      "skill_description": "Accounting, Law, Listen, (Own Language (any) or Language (any)), (Library Use or Computer Use), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "中高层管理人员": {
+      "name": "Middle/Senior Manager",
+      "skill_description": "Accounting, Language (any), Law, Psychology, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "狂热者": {
+      "name": "Fanatic",
+      "skill_description": "History, Psychology, Stealth, (Charm or Fast Talk or Intimidate or Persuade), (Charm or Fast Talk or Intimidate or Persuade)"
+    },
+    "饲养员": {
+      "name": "Animal Keeper",
+      "skill_description": "Animal Handling, Accounting, Dodge, First Aid, Natural World, Medicine, Science (Pharmaceutics), Science (Zoology)"
+    }
+  },
+  "placeholders": {
+    "艺术/手艺(生活类，如烹饪、裁缝、理发)": "Art/Craft (domestic, e.g. Cooking, Tailoring, Barbering)",
+    "艺术/手艺(表演类，如表演、演唱、喜剧等)": "Art/Craft (performance, e.g. Acting, Singing, Comedy, etc.)",
+    "艺术/手艺(木工、焊接、管道工等)": "Art/Craft (woodworking, welding, plumbing, etc.)"
+  }
+}
