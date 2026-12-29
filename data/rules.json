@@ -1,0 +1,74 @@
+{
+  "_source": "数值规则经 4 个独立来源交叉核对，见 references/data-provenance.md",
+  "characteristics": {
+    "str": { "label": "力量", "dice": "3d6", "mult": 5 },
+    "con": { "label": "体质", "dice": "3d6", "mult": 5 },
+    "siz": { "label": "体型", "dice": "2d6+6", "mult": 5 },
+    "dex": { "label": "敏捷", "dice": "3d6", "mult": 5 },
+    "app": { "label": "外貌", "dice": "3d6", "mult": 5 },
+    "int": { "label": "智力", "dice": "2d6+6", "mult": 5 },
+    "pow": { "label": "意志", "dice": "3d6", "mult": 5 },
+    "edu": { "label": "教育", "dice": "2d6+6", "mult": 5 }
+  },
+  "luck": { "label": "幸运", "dice": "3d6", "mult": 5 },
+  "age_range": { "min": 15, "max": 89 },
+  "age": [
+    { "min": 15, "max": 19, "edu_checks": 0, "edu_delta": -5, "pool": ["str", "siz"], "pool_delta": -5, "app_delta": 0, "luck_reroll": true, "mov_delta": 0 },
+    { "min": 20, "max": 39, "edu_checks": 1, "edu_delta": 0, "pool": [], "pool_delta": 0, "app_delta": 0, "luck_reroll": false, "mov_delta": 0 },
+    { "min": 40, "max": 49, "edu_checks": 2, "edu_delta": 0, "pool": ["str", "con", "dex"], "pool_delta": -5, "app_delta": -5, "luck_reroll": false, "mov_delta": -1 },
+    { "min": 50, "max": 59, "edu_checks": 3, "edu_delta": 0, "pool": ["str", "con", "dex"], "pool_delta": -10, "app_delta": -10, "luck_reroll": false, "mov_delta": -2 },
+    { "min": 60, "max": 69, "edu_checks": 4, "edu_delta": 0, "pool": ["str", "con", "dex"], "pool_delta": -20, "app_delta": -15, "luck_reroll": false, "mov_delta": -3 },
+    { "min": 70, "max": 79, "edu_checks": 4, "edu_delta": 0, "pool": ["str", "con", "dex"], "pool_delta": -40, "app_delta": -20, "luck_reroll": false, "mov_delta": -4 },
+    { "min": 80, "max": 89, "edu_checks": 4, "edu_delta": 0, "pool": ["str", "con", "dex"], "pool_delta": -80, "app_delta": -25, "luck_reroll": false, "mov_delta": -5 }
+  ],
+  "edu_check": {
+    "rule": "掷 1d100，若出目大于当前教育值，教育 +1d10，且不超过 99",
+    "cap": 99
+  },
+  "db_build": [
+    { "max": 64, "db": "-2", "build": -2 },
+    { "max": 84, "db": "-1", "build": -1 },
+    { "max": 124, "db": "0", "build": 0 },
+    { "max": 164, "db": "+1d4", "build": 1 },
+    { "max": 204, "db": "+1d6", "build": 2 },
+    { "max": 284, "db": "+2d6", "build": 3 },
+    { "max": 364, "db": "+3d6", "build": 4 },
+    { "max": 444, "db": "+4d6", "build": 5 },
+    { "max": 524, "db": "+5d6", "build": 6 }
+  ],
+  "mov": {
+    "rule": "敏捷与力量都小于体型=7；都大于体型=9；其余=8。再按年龄段扣减。",
+    "age_note": "年龄修正已并入 age[].mov_delta"
+  },
+  "caps": {
+    "occupation_skill_max": 80,
+    "interest_skill_max": 60,
+    "note": "常见中文社区房规，非 7 版官方硬规则。规则书只提供可选的「给技能等级安个保险」（一般 75%）。可在 plan.caps 覆盖。"
+  },
+  "custom_occupation": {
+    "max_attrs": 2,
+    "max_skills": 8,
+    "note": "规则书对自创职业的三条限制：只能选一到两个属性作为点数基准；专属职业技能至多八项；必须定出信用范围。自创职业需守密人同意。"
+  },
+  "credit_levels": [
+    { "key": "destitute", "label": "身无分文", "min": 0, "max": 0, "cash_1920": "0.5", "cash_modern": "10", "savings_1920": "无", "savings_modern": "无", "spending_1920": "0.5", "spending_modern": "10" },
+    { "key": "poor", "label": "贫穷", "min": 1, "max": 9, "cash_1920": "信用×1", "cash_modern": "信用×20", "savings_1920": "信用×10", "savings_modern": "信用×200", "spending_1920": "2", "spending_modern": "40" },
+    { "key": "average", "label": "平均", "min": 10, "max": 49, "cash_1920": "信用×2", "cash_modern": "信用×40", "savings_1920": "信用×50", "savings_modern": "信用×1000", "spending_1920": "10", "spending_modern": "200" },
+    { "key": "comfortable", "label": "小康", "min": 50, "max": 89, "cash_1920": "信用×5", "cash_modern": "信用×100", "savings_1920": "信用×500", "savings_modern": "信用×10000", "spending_1920": "50", "spending_modern": "1000" },
+    { "key": "wealthy", "label": "富裕", "min": 90, "max": 98, "cash_1920": "信用×20", "cash_modern": "信用×400", "savings_1920": "信用×2000", "savings_modern": "信用×40000", "spending_1920": "250", "spending_modern": "5000" },
+    { "key": "richest", "label": "世界首富", "min": 99, "max": 99, "cash_1920": "50000", "cash_modern": "1000000", "savings_1920": "5000000 以上", "savings_modern": "100000000 以上", "spending_1920": "5000", "spending_modern": "1000000" }
+  ],
+  "credit_levels_note": "单位为美元，取自规则书「现金和其它资产」表的中文转述。1923 年瑞士等非美国背景需由守密人按当地物价另行裁定。",
+  "known_discrepancies": [
+    {
+      "field": "age[15-19].pool",
+      "when": "age_15_19",
+      "message": "15–19 岁的力量/体型扣点存在来源分歧：多数中文资料写「合计减 5」，规则书中文译本写「各减 5」。本引擎按「合计减 5」实现，如需改为各减 5 请改 data/rules.json 的 pool_delta 与 pool，或在交付时向守密人确认。"
+    },
+    {
+      "field": "skills.生存",
+      "when": "skill_survival",
+      "message": "上游数据集（trpg-saikou 系）把「生存」基础值写作 5，已按官方 7 版的 10 修正（依据：秋叶EXODUS 现代卡印 10%、RPG Stack 7e 技能表 10%、小山貓 COC7 產生器 10%）。"
+    }
+  ]
+}

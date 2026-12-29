@@ -1,0 +1,11 @@
+# 构建产物：职业表与技能表派生自上游 GPL-3.0 数据，不随本仓库分发
+data/skills.json
+data/jobs.json
+data/data-source.json
+
+# 上游下载缓存
+.cache/
+
+node_modules/
+*.log
+.DS_Store
