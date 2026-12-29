@@ -27,7 +27,10 @@ displayNames:
 
 ## Inputs to collect
 
-- **Era and module background** (module brief, year, location). Ask if missing: the era decides which skills exist (no Electronics / Computer Use in the 1920s) and how assets are phrased.
+Settle all of these with the user **before any dice are rolled**. If the user has not given a module brief, ask for it first — never assume the era, the setting or the tone.
+
+- **Module era and background** (module brief, year, location, tone). Ask if missing: the era decides which skills exist (no Electronics / Computer Use in the 1920s) and how assets are phrased, and the background drives the persona and the backstory.
+- **Whether the story needs an investigator motive / hook**. Many modules expect each investigator to arrive with a personal reason to be involved. Ask whether this one does, and whether the user wants to supply the motive or have you propose one. The motive stays in the conversation and the hand-over notes: it is not a `plan.json` field and it does not go on the card.
 - **Occupation direction or persona hints**. If the user has no idea, run `coc.js jobs` first and let them pick; never choose the occupation for them.
 - **Age**. Ask if missing: the age band decides characteristic deductions and how many Education improvement checks apply.
 - **Name, gender, residence, birthplace**. If missing, infer the minimum that fits the persona and module background, and say which fields were inferred when handing over.
@@ -42,6 +45,8 @@ displayNames:
 - English display names come from `data/i18n/en.json` (shipped with the repo, GPL-3.0). If a name has no English entry, the Chinese name is kept and the CLI says so.
 
 ## Procedure
+
+Do not start step 1 until the inputs above are settled. If the module era, the background or the motive requirement is still unknown, ask the user first.
 
 0. (Only when the user wants a character of themself) Distil the persona into `persona.md` and **wait for the user's confirmation before continuing**. Method, forbidden content, era translation and the template are in `references/persona.en.md`.
    Memory first, chat history as a supplement; name, age and background story are generated from the era plus the records; the persona and background should be as entertaining as possible, but the numbers and rules must stay serious.
