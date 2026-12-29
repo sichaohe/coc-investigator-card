@@ -9,6 +9,16 @@
 
 校验不通过就拒绝出卡。
 
+## 一句话让 agent 用起来
+
+把下面这句发给你的 agent（Claude Code、MiniMax Code 或任何支持 Agent Skills 的助手），它会自己装好并开始车卡：
+
+> 请把 https://github.com/sichaohe/coc-investigator-card 装成你的 skill：`git clone` 到你的 skills 目录下的 `coc-investigator-card/`，按 README 的「构建数据」一节运行 `node --experimental-strip-types tools/build-data.mjs` 生成职业表与技能表（需要 Node ≥ 22.6 与网络），然后用它帮我按 COC 7 版规则车一张调查员卡；如果我说「照我本人车一张」，先读我的 memory 与聊天记录蒸馏出 persona.md，等我确认后再掷骰。
+
+已经装好时，一句就够：
+
+> 用 coc-investigator-card 这个 skill 帮我按 COC 7 版车一张调查员卡；如果是照我本人车，先蒸馏 persona.md 让我确认，再掷骰。
+
 ## 快速开始
 
 1. 把整个目录放进你的 agent 的 skills 目录（MiniMax Code 本机路径：`~/.minimax/agents/<agent>/skills/`）。仓库根同时就是 skill 目录，`git clone` 进来即可；只想装纯 skill 的话，拷 `SKILL.md`、`scripts/`、`data/`、`references/` 四个部分就够，`README.md` 与 `LICENSE` 是给人看的。

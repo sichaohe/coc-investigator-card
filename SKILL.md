@@ -1,11 +1,23 @@
 ---
 name: coc-investigator-card
 description: |
-  按《克苏鲁的呼唤》第 7 版规则车一张调查员角色卡：脚本掷骰、规则引擎校验、渲染可打印的 A4 卡与抄卡清单。
-  Use this skill when 用户说「车卡」「做一张调查员」「COC 角色卡」「生成调查员」「按这个模组车个卡」，
-  或给出模组公告 / 时代背景并要求做角色；
-  也用于「照我本人车一张」「按我的聊天记录 / memory 车卡」「把我做成调查员」——此时先蒸馏人设、用户确认后再掷骰。
-  不用于跑团主持（KP）、跑团中的检定与幕间成长、D&D 等其他规则系统，也不用于修改已跑过且有成长记录的旧卡。
+  Build a Call of Cthulhu 7th edition (CoC 7e) investigator character sheet: scripts roll the
+  dice, a rules engine validates the build, and the result renders as a printable A4 card plus a
+  copy-by-hand checklist. Use this skill when the user says "车卡", "做一张调查员", "COC 角色卡",
+  "生成调查员", "按这个模组车个卡", or gives a module brief / era and asks for a character — and
+  also when they say "照我本人车一张", "按我的聊天记录 / memory 车卡" or "把我做成调查员"; in that
+  case distill a persona from memory and chat history first and wait for the user's confirmation
+  before rolling any dice. Do not use for running a game as Keeper (KP), in-play skill checks or
+  between-session growth, other systems such as D&D, or editing an existing sheet that already has
+  growth records.
+descriptions:
+  zh-Hans: >-
+    按《克苏鲁的呼唤》7 版规则车调查员卡：脚本掷骰、规则引擎校验、渲染可打印的 A4 卡与抄卡清单。
+    用户说「车卡」「做一张调查员」「COC 角色卡」「按这个模组车个卡」时使用；
+    说「照我本人车一张」「按我的聊天记录 / memory 车卡」时先蒸馏人设，等用户确认后再掷骰。
+    不用于跑团主持（KP）、跑团中的检定与幕间成长、D&D 等其他规则系统，也不用于修改已跑过且有成长记录的旧卡。
+displayNames:
+  zh-Hans: "COC 调查员车卡"
 ---
 
 # COC 7e 调查员车卡
